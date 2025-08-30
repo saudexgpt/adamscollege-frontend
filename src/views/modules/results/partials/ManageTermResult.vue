@@ -1,0 +1,257 @@
+<template>
+  <el-tabs
+    v-loading="load"
+    type="border-card"
+  >
+    <el-tab-pane
+      v-if="checkPermission(['can manage results'])"
+      lazy
+    >
+      <template
+        slot="label"
+      >
+        <div class="no-print">
+          <feather-icon icon="CheckIcon" />
+          <span> Approve Result</span>
+        </div>
+      </template>
+      <approve-result
+        v-if="recordedResultData"
+        :recorded-result-data="recordedResultData"
+        :params="params"
+        @published="fetchRecordedResult"
+      />
+    </el-tab-pane>
+
+    <el-tab-pane
+      v-if="checkPermission(['can manage results']) || checkRole(['teacher'])"
+      lazy
+      @click="fetchBroadSheet"
+    >
+      <template
+        slot="label"
+      >
+        <div class="no-print">
+          <feather-icon icon="BookOpenIcon" />
+          <span> Class Broad Sheet</span>
+        </div>
+      </template>
+      <b-tabs type="card">
+        <b-tab title="Current Term Broad Sheet">
+          <broad-sheet
+            v-if="broadSheetData"
+            :broad-sheet-data="broadSheetData"
+            :params="params"
+          />
+        </b-tab>
+        <b-tab
+          title="Cummulative Broad Sheet"
+          lazy
+        >
+          <cummulative-broad-sheet
+            :params="params"
+          />
+        </b-tab>
+      </b-tabs>
+
+    </el-tab-pane>
+    <el-tab-pane
+      v-if="checkPermission(['can manage results']) || checkRole(['teacher'])"
+      lazy
+    >
+      <template
+        slot="label"
+      >
+        <div class="no-print">
+          <feather-icon icon="MessageCircleIcon" />
+          <span> Class Teacher Remark</span>
+        </div>
+      </template>
+      <class-teacher-remark
+        v-if="broadSheetData"
+        :broad-sheet-data="broadSheetData"
+        :params="params"
+      />
+    </el-tab-pane>
+    <el-tab-pane
+      v-if="checkPermission(['can manage results']) || checkRole(['house_parent'])"
+      lazy
+    >
+      <template
+        slot="label"
+      >
+        <div class="no-print">
+          <feather-icon icon="MessageCircleIcon" />
+          <span> House Parent Remark</span>
+        </div>
+      </template>
+      <house-parent-remark
+        v-if="broadSheetData"
+        :broad-sheet-data="broadSheetData"
+        :params="params"
+      />
+    </el-tab-pane>
+    <el-tab-pane
+      v-if="checkPermission(['can manage results'])"
+      lazy
+    >
+      <template
+        slot="label"
+      >
+        <div class="no-print">
+          <feather-icon icon="MessageCircleIcon" />
+          <span> Principal|Coordinator|Head Teacher Remark</span>
+        </div>
+      </template>
+      <principal-remark
+        v-if="broadSheetData"
+        :broad-sheet-data="broadSheetData"
+        :params="params"
+      />
+    </el-tab-pane>
+    <el-tab-pane
+      v-if="checkPermission(['can manage results']) || checkRole(['teacher'])"
+      lazy
+    >
+      <template
+        slot="label"
+      >
+        <div class="no-print">
+          <feather-icon icon="PrinterIcon" />
+          <span> Print Bulk</span>
+        </div>
+      </template>
+      <print-bulk-result
+        :broad-sheet-data="broadSheetData"
+        :params="params"
+      />
+    </el-tab-pane>
+  </el-tabs>
+</template>
+<script>
+import {
+  BTab, BTabs,
+} from 'bootstrap-vue'
+import Resource from '@/api/resource'
+import checkRole from '@/utils/role'
+import checkPermission from '@/utils/permission'
+import ApproveResult from './approval/ViewRecordedResult.vue'
+import BroadSheet from './BroadSheetTable.vue'
+import CummulativeBroadSheet from './CummulativeBroadSheet.vue'
+import ClassTeacherRemark from './ClassTeacherRemark.vue'
+import HouseParentRemark from './HouseParentRemark.vue'
+import PrincipalRemark from './PrincipalRemark.vue'
+import PrintBulkResult from './PrintBulkResult.vue'
+
+const getResultBroadSheet = new Resource('result/class-broadsheet')
+
+const recordedResult = new Resource('result/get-recorded-result')
+export default {
+  components: {
+    ApproveResult,
+    BroadSheet,
+    CummulativeBroadSheet,
+    ClassTeacherRemark,
+    HouseParentRemark,
+    PrincipalRemark,
+    PrintBulkResult,
+    BTab,
+    BTabs,
+  },
+  props: {
+    params: {
+      type: Object,
+      default: () => ({}),
+    },
+  },
+
+  data() {
+    return {
+      broadSheetData: null,
+      recordedResultData: null,
+      load: false,
+    }
+  },
+  created() {
+    const app = this
+    app.fetchRecordedResult()
+    app.fetchBroadSheet()
+  },
+  methods: {
+    checkPermission,
+    checkRole,
+    fetchRecordedResult() {
+      const app = this
+      const param = app.params
+
+      // let param = {
+
+      //   sess_id: app.$route.params.sess_id,
+      //   term_id: app.$route.params.term_id,
+      //   sub_term: app.$route.params.sub_term,
+      //   class_teacher_id: app.$route.params.class_teacher_id,
+      // };
+      app.load = true
+      recordedResult.list(param, false)
+        .then(response => {
+          app.recordedResultData = response
+          app.load = false
+        })
+        .catch(error => {
+          console.log(error)
+        })
+    },
+    fetchBroadSheet() {
+      const app = this
+      const param = app.params
+      // app.loader = true
+      // let param = {
+
+      //   sess_id: app.$route.params.sess_id,
+      //   term_id: app.$route.params.term_id,
+      //   sub_term: app.$route.params.sub_term,
+      //   class_teacher_id: app.$route.params.class_teacher_id,
+      // };
+
+      getResultBroadSheet.list(param)
+        .then(response => {
+          app.broadSheetData = response
+          app.loader = false
+          // setTimeout(() => { app.setDataTable() }, 0)// delay for zero seconds
+        })
+        .catch(error => {
+          console.log(error)
+        })
+    },
+    // fetchBroadSheet() {
+    //   const app = this
+    //   const param = app.params
+
+    //   // let param = {
+
+    //   //   sess_id: app.$route.params.sess_id,
+    //   //   term_id: app.$route.params.term_id,
+    //   //   sub_term: app.$route.params.sub_term,
+    //   //   class_teacher_id: app.$route.params.class_teacher_id,
+    //   // };
+
+    //   getResultBroadSheet.list(param)
+    //     .then(response => {
+    //       app.broadSheetData = response
+
+    //       setTimeout(() => { app.setDataTable() }, 0)// delay for zero seconds
+    //     })
+    //     .catch(error => {
+    //       console.log(error)
+    //     })
+    // },
+    setDataTable() {
+      const app = this
+      // app.order_column = Object.keys(app.broadSheetData.result_subjects).length + 3;
+      if (app.broadSheetData) {
+        // const oTable = $('.datatable').DataTable('refresh')
+      }
+    },
+  },
+}
+</script>
